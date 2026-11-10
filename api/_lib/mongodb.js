@@ -5,7 +5,7 @@ const databaseName = process.env.MONGODB_DATABASE || "genesis_lab";
 
 const globalCache = globalThis;
 
-export async function reportsCollection() {
+async function database() {
   if (!uri) throw new Error("MONGODB_URI is not configured.");
 
   if (!globalCache.genesisMongoClientPromise) {
@@ -20,7 +20,11 @@ export async function reportsCollection() {
   }
 
   const client = await globalCache.genesisMongoClientPromise;
-  const collection = client.db(databaseName).collection("reports");
+  return client.db(databaseName);
+}
+
+export async function reportsCollection() {
+  const collection = (await database()).collection("reports");
 
   if (!globalCache.genesisReportIndexesPromise) {
     globalCache.genesisReportIndexesPromise = Promise.all([
@@ -31,5 +35,16 @@ export async function reportsCollection() {
   }
 
   await globalCache.genesisReportIndexesPromise;
+  return collection;
+}
+
+export async function revisionsCollection() {
+  const collection = (await database()).collection("report_revisions");
+
+  if (!globalCache.genesisRevisionIndexesPromise) {
+    globalCache.genesisRevisionIndexesPromise = collection.createIndex({ reportId: 1, replacedAt: -1 });
+  }
+
+  await globalCache.genesisRevisionIndexesPromise;
   return collection;
 }

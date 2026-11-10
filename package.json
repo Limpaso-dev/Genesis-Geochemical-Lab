@@ -11,9 +11,13 @@
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
+    "@fontsource/abril-fatface": "^5.3.0",
+    "@fontsource/carlito": "^5.3.0",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.23.0",
     "mongodb": "^7.3.0",
+    "pdf-lib": "^1.17.1",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-helmet-async": "^3.0.0",

@@ -1,14 +1,17 @@
 # Genesis Geochemical Laboratory
 
-Genesis laboratory website with MongoDB Atlas-backed assay reports, printable PDF certificates, and QR-code verification.
+Genesis laboratory website with MongoDB Atlas-backed assay reports, a Word-style certificate editor, printable and downloadable PDF certificates, and QR-code verification.
 
 ## Report workflow
 
 1. A laboratory administrator opens `/admin/reports` and enters the admin access key.
-2. The administrator creates or edits a report and saves it to MongoDB Atlas.
-3. **Print / Save PDF** creates the A4 customer certificate using the Genesis Word-template design.
-4. The certificate QR code opens `/results/:id`.
-5. The public results page reads that exact report from Atlas.
+2. The certificate opens as a page. Click any text to change it, use the toolbar for formatting, and paste cells from Excel straight into the sample table.
+3. **Save** keeps a draft. Drafts can be incomplete and are never visible to the public.
+4. **Print** or **Download PDF** checks the report, issues it, and only then produces the A4 certificate. Long jobs continue onto further pages.
+5. The certificate QR code opens `/results/:id`, using the report's private random ID, and shows the full result.
+6. Entering a job number at `/verify` only confirms that the certificate was issued, because job numbers can be guessed.
+
+Changing what an issued certificate states stores the previous version in the `report_revisions` collection and shows the amendment date on the public result.
 
 ## MongoDB Atlas setup
 

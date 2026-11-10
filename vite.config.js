@@ -33,9 +33,9 @@ function localReportApi() {
             return response;
           };
 
-          request.query = {};
+          request.query = Object.fromEntries(url.searchParams);
           const match = url.pathname.match(/^\/api\/reports\/([^/]+)$/);
-          if (match) request.query.id = match[1];
+          if (match) request.query.id = decodeURIComponent(match[1]);
 
           if (request.method === "POST" || request.method === "PUT") {
             const chunks = [];

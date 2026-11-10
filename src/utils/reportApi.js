@@ -15,7 +15,9 @@ async function request(path, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(data?.error || `Request failed (${response.status}).`);
+    const error = new Error(data?.error || `Request failed (${response.status}).`);
+    error.status = response.status;
+    throw error;
   }
 
   if (!contentType.includes("application/json") && rawText) {
@@ -54,6 +56,13 @@ export async function listReports(adminKey) {
     throw new Error("The report API returned an invalid report list.");
   }
   return data.reports;
+}
+
+export async function fetchReportForEdit(id, adminKey) {
+  const data = await request(`/api/reports?edit=${encodeURIComponent(id)}`, {
+    headers: authHeaders(adminKey),
+  });
+  return data.report;
 }
 
 export async function createReport(report, adminKey) {

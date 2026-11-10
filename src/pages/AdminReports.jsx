@@ -1,202 +1,360 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ReportDocument from "../components/ReportDocument";
+import ReportRibbon from "../components/ReportRibbon";
+import useHistoryState from "../hooks/useHistoryState";
+import { toPlainText } from "../../api/_lib/richText.js";
 import {
-  createReportNumber,
-  emptyReport,
+  applyField,
+  insertRow,
+  newReport,
+  normalizeReport,
+  pasteCells,
+  pdfTitle,
+  removeRow,
 } from "../utils/reportStore";
 import {
   clearAdminKey,
   createReport,
   deleteReport,
+  fetchReportForEdit,
   getStoredAdminKey,
   listReports,
   storeAdminKey,
   updateReport,
 } from "../utils/reportApi";
+import { focusField, focusNeighbourField } from "../utils/editorCommands";
+import { downloadCertificatePdf, waitForLayout } from "../utils/reportPdf";
 import logo from "../assets/genesis-logo.jpeg";
 
-function newReport() {
-  return {
-    ...emptyReport,
-    id: crypto.randomUUID(),
-    reportNumber: createReportNumber(),
-    results: emptyReport.results.map((row) => ({ ...row })),
-  };
+const ROW_FIELD = /^results\.(\d+)\.(\w+)$/;
+const ZOOM_STEP = 0.1;
+const MIN_ZOOM = 0.4;
+const MAX_ZOOM = 2;
+const DISCARD_PROMPT = "Discard the unsaved changes to this report?";
+
+function splitStatus(document) {
+  const { status, ...content } = document;
+  return { status: status === "draft" ? "draft" : "issued", content };
 }
 
-function normalizeReport(report) {
+function listEntry(saved, status) {
   return {
-    ...emptyReport,
-    ...report,
-    assayMethod: report.assayMethod || report.method || emptyReport.assayMethod,
-    disclaimer: report.disclaimer || report.remarks || emptyReport.disclaimer,
-    authorizer: report.authorizer || report.approvedBy || "",
-    results: report.results?.length ? report.results : emptyReport.results.map((row) => ({ ...row })),
+    id: saved.id,
+    reportNumber: saved.reportNumber,
+    clientName: saved.clientName,
+    status,
+    updatedAt: saved.updatedAt,
   };
-}
-
-function pdfTitle(report) {
-  const client = String(report.clientName || "Genesis Lab Report")
-    .trim()
-    .replace(/[<>:"/\\|?*]+/g, "")
-    .replace(/\s+/g, " ");
-  const number = String(report.reportNumber || "")
-    .trim()
-    .replace(/[<>:"/\\|?*]+/g, "")
-    .replace(/\s+/g, " ");
-
-  return number ? `${client} - ${number}` : client;
 }
 
 export default function AdminReports() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const editId = searchParams.get("edit");
-  const [report, setReport] = useState(newReport);
+  const initialEditId = useRef(searchParams.get("edit"));
+  const history = useHistoryState(newReport);
+  const report = history.present;
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(history.present));
+  const [status, setStatus] = useState("draft");
   const [reports, setReports] = useState([]);
-  const [saved, setSaved] = useState(false);
+  const [query, setQuery] = useState("");
   const [adminKey, setAdminKey] = useState(getStoredAdminKey);
   const [keyInput, setKeyInput] = useState(getStoredAdminKey);
   const [authenticated, setAuthenticated] = useState(false);
+  const [loginAttempt, setLoginAttempt] = useState(0);
   const [loading, setLoading] = useState(Boolean(getStoredAdminKey()));
+  const [working, setWorking] = useState("");
   const [error, setError] = useState("");
+  const [zoom, setZoom] = useState("fit");
+  const [pageCount, setPageCount] = useState(1);
 
+  const activeField = useRef(null);
+  const focusRequest = useRef(null);
+  const latestReport = useRef(report);
+  const shortcuts = useRef(null);
+
+  const dirty = JSON.stringify(report) !== savedSnapshot;
+  const busy = loading || Boolean(working);
+
+  function openDocument(document) {
+    const { status: nextStatus, content } = splitStatus(normalizeReport(document));
+    history.reset(content);
+    setSavedSnapshot(JSON.stringify(content));
+    setStatus(nextStatus);
+  }
+
+  function startBlankDocument(items) {
+    const fresh = newReport(items);
+    history.reset(fresh);
+    setSavedSnapshot(JSON.stringify(fresh));
+    setStatus("draft");
+  }
+
+  // Runs once per sign-in, so saving a report never reloads what is being typed.
   useEffect(() => {
-    if (!adminKey) return;
+    if (!adminKey) return undefined;
 
     let cancelled = false;
     setLoading(true);
     setError("");
 
-    listReports(adminKey)
-      .then((items) => {
+    (async () => {
+      try {
+        const items = await listReports(adminKey);
         if (cancelled) return;
-        const normalized = items.map(normalizeReport);
-        setReports(normalized);
-        const selected = editId && normalized.find((item) => item.id === editId);
-        if (selected) setReport(selected);
+        setReports(items);
+
+        const wanted = initialEditId.current;
+        if (wanted && items.some((item) => item.id === wanted)) {
+          const document = await fetchReportForEdit(wanted, adminKey);
+          if (cancelled) return;
+          openDocument(document);
+        } else {
+          startBlankDocument(items);
+        }
         setAuthenticated(true);
-      })
-      .catch((loadError) => {
+      } catch (loadError) {
         if (cancelled) return;
-        clearAdminKey();
-        setAdminKey("");
+        if (loadError.status === 401) {
+          clearAdminKey();
+          setAdminKey("");
+        }
         setAuthenticated(false);
         setError(loadError.message);
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    })();
 
     return () => { cancelled = true; };
-  }, [adminKey, editId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new sign-in should reload the list
+  }, [adminKey, loginAttempt]);
 
-  function updateField(event) {
-    const { name, value } = event.target;
-    setReport((current) => ({ ...current, [name]: value }));
-    setSaved(false);
-  }
+  useEffect(() => {
+    latestReport.current = report;
+  }, [report]);
 
-  function updateResult(index, field, value) {
-    setReport((current) => ({
-      ...current,
-      results: current.results.map((row, rowIndex) => (
-        rowIndex === index ? { ...row, [field]: value } : row
-      )),
-    }));
-    setSaved(false);
-  }
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (event) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
-  function addRow() {
-    setReport((current) => ({
-      ...current,
-      results: [...current.results, { sampleId: "", au: "", cu: "", unit: "ppm" }],
-    }));
-  }
-
-  function removeRow(index) {
-    if (report.results.length === 1) return;
-    setReport((current) => ({
-      ...current,
-      results: current.results.filter((_, rowIndex) => rowIndex !== index),
-    }));
-  }
-
-  async function saveCurrentReport() {
-    setLoading(true);
+  // Saving a draft keeps work in progress. Printing or downloading issues the certificate.
+  async function persist({ issue = false } = {}) {
+    const submitted = JSON.stringify(report);
+    const nextStatus = issue || status === "issued" ? "issued" : "draft";
+    setWorking("Saving…");
     setError("");
+
     try {
       const exists = reports.some((item) => item.id === report.id);
-      const completed = exists
-        ? await updateReport(report, adminKey)
-        : await createReport(report, adminKey);
-      const normalized = normalizeReport(completed);
-      setReport(normalized);
-      setReports((current) => exists
-        ? current.map((item) => (item.id === normalized.id ? normalized : item))
-        : [normalized, ...current]);
-      setSaved(true);
-      navigate(`/admin/reports?edit=${normalized.id}`, { replace: true });
-      return normalized;
+      const payload = { ...report, status: nextStatus };
+      const response = exists
+        ? await updateReport(payload, adminKey)
+        : await createReport(payload, adminKey);
+      const { status: savedStatus, content } = splitStatus(normalizeReport(response));
+
+      if (JSON.stringify(latestReport.current) === submitted) {
+        history.replace(content);
+        setSavedSnapshot(JSON.stringify(content));
+      } else {
+        setSavedSnapshot(submitted);
+      }
+      setStatus(savedStatus);
+      setReports((current) => [listEntry(content, savedStatus), ...current.filter((item) => item.id !== content.id)]);
+      navigate(`/admin/reports?edit=${content.id}`, { replace: true });
+      return content;
     } catch (saveError) {
       setError(saveError.message);
       return null;
     } finally {
-      setLoading(false);
+      setWorking("");
     }
   }
 
-  async function printReport() {
-    const savedReport = await saveCurrentReport();
-    const printableReport = savedReport || report;
-    const canPrint = Boolean(printableReport?.id && printableReport?.reportNumber && printableReport?.results?.length);
-    if (canPrint) {
-      const previousTitle = document.title;
-      document.title = pdfTitle(printableReport);
+  // Nothing leaves the lab unless it was saved and passed the issue checks.
+  async function printCertificate() {
+    const saved = await persist({ issue: true });
+    if (!saved) return;
 
-      const restoreTitle = () => {
-        document.title = previousTitle;
-        window.removeEventListener("afterprint", restoreTitle);
-      };
+    await waitForLayout();
+    const previousTitle = document.title;
+    document.title = pdfTitle(saved);
+    const restoreTitle = () => {
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", restoreTitle);
+    };
+    window.addEventListener("afterprint", restoreTitle);
+    window.print();
+  }
 
-      window.addEventListener("afterprint", restoreTitle);
-      window.setTimeout(() => window.print(), 150);
+  async function downloadPdf() {
+    const saved = await persist({ issue: true });
+    if (!saved) return;
+
+    setWorking("Creating PDF…");
+    try {
+      await waitForLayout();
+      await downloadCertificatePdf(pdfTitle(saved));
+    } catch (pdfError) {
+      console.error(pdfError);
+      setError("The PDF could not be created. Use Print and choose Save as PDF instead.");
+    } finally {
+      setWorking("");
     }
+  }
+
+  useEffect(() => {
+    shortcuts.current = { save: persist, print: printCertificate, undo: history.undo, redo: history.redo };
+  });
+
+  useEffect(() => {
+    if (!authenticated) return undefined;
+
+    const onKeyDown = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      const actions = {
+        s: () => shortcuts.current.save(),
+        p: () => shortcuts.current.print(),
+        z: () => (event.shiftKey ? shortcuts.current.redo() : shortcuts.current.undo()),
+        y: () => shortcuts.current.redo(),
+      };
+      if (actions[key]) {
+        event.preventDefault();
+        actions[key]();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [authenticated]);
+
+  function activeRowIndex() {
+    const match = ROW_FIELD.exec(activeField.current || "");
+    return match ? Number(match[1]) : null;
+  }
+
+  function addRowAfter(index, column = "sampleId") {
+    focusRequest.current = `results.${index + 1}.${column}`;
+    history.set((current) => insertRow(current, index + 1));
+  }
+
+  function handleAddRow() {
+    addRowAfter(activeRowIndex() ?? report.results.length - 1);
+  }
+
+  function removeRowAt(index) {
+    const remaining = report.results.length - 1;
+    focusRequest.current = `results.${Math.min(index, Math.max(remaining - 1, 0))}.sampleId`;
+    history.set((current) => removeRow(current, index));
+  }
+
+  function handleDeleteRow() {
+    removeRowAt(activeRowIndex() ?? report.results.length - 1);
+  }
+
+  function handleFieldKeyDown(event, path, multiline) {
+    const match = ROW_FIELD.exec(path);
+    const rowCount = report.results.length;
+
+    if (event.key === "Enter" && !multiline) {
+      event.preventDefault();
+      if (!match) {
+        focusNeighbourField(event.currentTarget, 1);
+      } else if (Number(match[1]) === rowCount - 1) {
+        addRowAfter(rowCount - 1, match[2]);
+      } else {
+        focusField(`results.${Number(match[1]) + 1}.${match[2]}`);
+      }
+      return;
+    }
+
+    if (!match) return;
+    const row = Number(match[1]);
+
+    if (event.key === "Tab" && !event.shiftKey && match[2] === "cu" && row === rowCount - 1) {
+      event.preventDefault();
+      addRowAfter(row);
+    } else if (event.key === "ArrowDown" && row < rowCount - 1) {
+      event.preventDefault();
+      focusField(`results.${row + 1}.${match[2]}`);
+    } else if (event.key === "ArrowUp" && row > 0) {
+      event.preventDefault();
+      focusField(`results.${row - 1}.${match[2]}`);
+    }
+  }
+
+  function handlePasteText(path, text) {
+    const match = ROW_FIELD.exec(path);
+    const trimmed = text.replace(/\r/g, "").replace(/\n+$/, "");
+    if (!match || !/[\t\n]/.test(trimmed)) return false;
+
+    const cells = trimmed.split("\n").map((line) => line.split("\t"));
+    history.set((current) => pasteCells(current, Number(match[1]), match[2], cells));
+    return true;
+  }
+
+  const editor = {
+    onField: (path, value) => history.set((current) => applyField(current, path, value), { mergeKey: path }),
+    onFocus: (path) => { activeField.current = path; },
+    onKeyDown: handleFieldKeyDown,
+    onPasteText: handlePasteText,
+    onInsertRow: (index) => addRowAfter(index),
+    onRemoveRow: removeRowAt,
+    takeFocusRequest: () => {
+      const path = focusRequest.current;
+      focusRequest.current = null;
+      return path;
+    },
+  };
+
+  function confirmDiscard() {
+    return !dirty || window.confirm(DISCARD_PROMPT);
   }
 
   function startNew() {
-    setReport(newReport());
-    setSaved(false);
+    if (!confirmDiscard()) return;
+    startBlankDocument(reports);
+    setError("");
     navigate("/admin/reports", { replace: true });
   }
 
-  function openReport(item) {
-    setReport(normalizeReport(item));
-    setSaved(false);
-    navigate(`/admin/reports?edit=${item.id}`);
+  async function openReport(item) {
+    if (item.id === report.id || !confirmDiscard()) return;
+    setWorking("Opening…");
+    setError("");
+    try {
+      openDocument(await fetchReportForEdit(item.id, adminKey));
+      navigate(`/admin/reports?edit=${item.id}`);
+    } catch (openError) {
+      setError(openError.message);
+    } finally {
+      setWorking("");
+    }
   }
 
-  async function deleteSavedReport(item, event) {
-    event.stopPropagation();
-    const label = item.reportNumber || item.clientName || "this report";
+  async function deleteSavedReport(item) {
+    const label = item.reportNumber || toPlainText(item.clientName) || "this report";
     if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;
 
-    setLoading(true);
+    setWorking("Deleting…");
     setError("");
     try {
       await deleteReport(item.id, adminKey);
-      setReports((current) => current.filter((reportItem) => reportItem.id !== item.id));
+      const remaining = reports.filter((reportItem) => reportItem.id !== item.id);
+      setReports(remaining);
       if (item.id === report.id) {
-        setReport(newReport());
-        setSaved(false);
+        startBlankDocument(remaining);
         navigate("/admin/reports", { replace: true });
       }
     } catch (deleteError) {
       setError(deleteError.message);
     } finally {
-      setLoading(false);
+      setWorking("");
     }
   }
 
@@ -206,15 +364,24 @@ export default function AdminReports() {
     if (!value) return;
     storeAdminKey(value);
     setAdminKey(value);
+    setLoginAttempt((attempt) => attempt + 1);
   }
 
   function handleLogout() {
+    if (!confirmDiscard()) return;
     clearAdminKey();
     setAdminKey("");
     setKeyInput("");
     setAuthenticated(false);
     setReports([]);
     setError("");
+  }
+
+  function changeZoom(direction) {
+    setZoom((current) => {
+      const base = current === "fit" ? 1 : current;
+      return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round((base + direction * ZOOM_STEP) * 10) / 10));
+    });
   }
 
   if (!authenticated) {
@@ -241,46 +408,76 @@ export default function AdminReports() {
     );
   }
 
+  const search = query.trim().toLowerCase();
+  const visibleReports = search
+    ? reports.filter((item) => `${toPlainText(item.clientName)} ${item.reportNumber}`.toLowerCase().includes(search))
+    : reports;
+  const documentName = toPlainText(report.clientName) || "New report";
+  const saveState = working || (dirty ? "Unsaved changes" : reports.some((item) => item.id === report.id) ? "Saved" : "Not saved yet");
+
   return (
-    <div className="admin-shell">
-      <header className="admin-topbar">
+    <div className="editor-shell">
+      <header className="editor-topbar">
         <Link to="/" className="admin-brand">
           <img src={logo} alt="" />
-          <span>Genesis Geochemical Laboratory</span>
+          <span>Genesis Lab</span>
         </Link>
-        <div>
-          {/* <Link to="/verify">Customer verification</Link> */}
+        <div className="editor-document-name">
+          <strong>{documentName}</strong>
+          <span className={`status-pill ${status}`}>{status === "issued" ? "Issued" : "Draft"}</span>
+          <small className={dirty && !working ? "unsaved" : ""} role="status">{saveState}</small>
+        </div>
+        <div className="editor-topbar-links">
           <Link to="/">View website</Link>
           <button className="logout-button" onClick={handleLogout}>Log out</button>
         </div>
       </header>
 
-      <main className="admin-main">
+      <ReportRibbon
+        busy={busy}
+        canUndo={history.canUndo}
+        canRedo={history.canRedo}
+        showQr={report.showQr !== false}
+        onNew={startNew}
+        onSave={() => persist()}
+        onPrint={printCertificate}
+        onDownload={downloadPdf}
+        onUndo={history.undo}
+        onRedo={history.redo}
+        onAddRow={handleAddRow}
+        onDeleteRow={handleDeleteRow}
+        onToggleQr={() => history.set((current) => ({ ...current, showQr: current.showQr === false }))}
+      />
+
+      {error && <div className="editor-error" role="alert">{error}</div>}
+
+      <div className="editor-body">
         <aside className="admin-sidebar">
           <div className="admin-sidebar-heading">
-            <div><span>LAB REPORTS</span><h2>Recent reports</h2></div>
+            <div><span>LAB REPORTS</span><h2>{reports.length} saved</h2></div>
             <button onClick={startNew} title="Create new report">+</button>
           </div>
+          <input
+            className="report-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search client or job"
+            aria-label="Search reports"
+          />
           <div className="report-list">
-            {reports.length === 0 && <p>No saved reports yet.</p>}
-            {reports.map((item) => (
-              <div
-                key={item.id}
-                className={`report-list-item${item.id === report.id ? " active" : ""}`}
-              >
-                <button
-                  type="button"
-                  className="report-list-open"
-                  onClick={() => openReport(item)}
-                >
-                  <strong>{item.clientName || "Unnamed client"}</strong>
-                  <span>{item.reportNumber}</span>
+            {visibleReports.length === 0 && <p>{search ? "No matching reports." : "No saved reports yet."}</p>}
+            {visibleReports.map((item) => (
+              <div key={item.id} className={`report-list-item${item.id === report.id ? " active" : ""}`}>
+                <button type="button" className="report-list-open" onClick={() => openReport(item)}>
+                  <strong>{toPlainText(item.clientName) || "Unnamed client"}</strong>
+                  <span>{item.reportNumber}{item.status === "draft" ? " · Draft" : ""}</span>
                 </button>
                 <button
                   type="button"
                   className="delete-report-button"
-                  onClick={(event) => deleteSavedReport(item, event)}
-                  disabled={loading}
+                  onClick={() => deleteSavedReport(item)}
+                  disabled={busy}
                   title={`Delete ${item.reportNumber || "report"}`}
                   aria-label={`Delete ${item.reportNumber || "report"}`}
                 >
@@ -291,7 +488,7 @@ export default function AdminReports() {
           </div>
         </aside>
 
-        <section className="admin-workspace">
+        <main className="editor-canvas">
           <div className="mobile-report-nav">
             <label>
               Saved reports
@@ -305,79 +502,26 @@ export default function AdminReports() {
                 <option value="">New unsaved report</option>
                 {reports.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.reportNumber} — {item.clientName || "Unnamed client"}
+                    {item.reportNumber} — {toPlainText(item.clientName) || "Unnamed client"}
                   </option>
                 ))}
               </select>
             </label>
-            <button type="button" onClick={startNew}>+ New report</button>
           </div>
+          <ReportDocument report={report} editor={editor} zoom={zoom} onPageCount={setPageCount} />
+        </main>
+      </div>
 
-          <div className="admin-page-title">
-            <div>
-              <span>REPORT EDITOR</span>
-              <h1>Certificate of analysis</h1>
-              <p>Enter the laboratory results, save, then print the final certificate.</p>
-            </div>
-            <div className="admin-actions">
-              {saved && <span className="saved-label">Saved</span>}
-              <button className="secondary-button" onClick={saveCurrentReport} disabled={loading}>{loading ? "Saving…" : "Save report"}</button>
-              <button className="primary-button" onClick={printReport} disabled={loading}>Print / Save PDF</button>
-            </div>
-          </div>
-          {error && <div className="admin-error-banner">{error}</div>}
-
-          <div className="editor-layout">
-            <form className="report-form" onSubmit={(event) => event.preventDefault()}>
-              <div className="form-card">
-                <h3>Report details</h3>
-                <div className="form-grid">
-                  <label>Report number<input name="reportNumber" value={report.reportNumber} onChange={updateField} /></label>
-                  <label>Client name<input name="clientName" value={report.clientName} onChange={updateField} placeholder="Client or company" /></label>
-                  <label>Sample type<input name="sampleType" value={report.sampleType} onChange={updateField} /></label>
-                  <label>Date received<input type="date" name="dateReceived" value={report.dateReceived} onChange={updateField} /></label>
-                  <label>Technical staff<input name="technicalStaff" value={report.technicalStaff} onChange={updateField} placeholder="Laboratory technician" /></label>
-                  <label>Authorizer<input name="authorizer" value={report.authorizer} onChange={updateField} placeholder="Report authorizer" /></label>
-                </div>
-              </div>
-
-              <div className="form-card">
-                <div className="card-heading">
-                  <h3>Sample results</h3>
-                  <button type="button" onClick={addRow}>+ Add sample</button>
-                </div>
-                <div className="result-editor">
-                  <div className="result-editor-head"><span>Sample ID</span><span>Au</span><span>Cu</span><span>Unit</span><span /></div>
-                  {report.results.map((row, index) => (
-                    <div className="result-editor-row" key={index}>
-                      <input value={row.sampleId} onChange={(e) => updateResult(index, "sampleId", e.target.value)} placeholder="e.g. GGL-001" />
-                      <input value={row.au} onChange={(e) => updateResult(index, "au", e.target.value)} inputMode="decimal" placeholder="0.00" />
-                      <input value={row.cu} onChange={(e) => updateResult(index, "cu", e.target.value)} inputMode="decimal" placeholder="0.00" />
-                      <span className="fixed-unit">ppm</span>
-                      <button type="button" onClick={() => removeRow(index)} aria-label="Remove row">×</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="form-card">
-                <h3>Signatures and laboratory stamp</h3>
-                <p className="upload-help">The signatures and stamp are fixed on the certificate. Update only the stamp date each day.</p>
-                <div className="stamp-date-grid">
-                  <label>Stamp date
-                    <input type="date" name="stampDate" value={report.stampDate} onChange={updateField} />
-                  </label>
-                </div>
-              </div>
-            </form>
-
-            <div className="report-preview-wrap">
-              <div className="preview-label"><span>LIVE PREVIEW</span><small>A4 certificate</small></div>
-              <ReportDocument report={report} />
-            </div>
-          </div>
-        </section>
-      </main>
+      <footer className="editor-statusbar">
+        <span>Page{pageCount > 1 ? "s" : ""} {pageCount} &middot; {report.results.length} sample{report.results.length === 1 ? "" : "s"}</span>
+        <div className="editor-zoom">
+          <button type="button" onClick={() => changeZoom(-1)} aria-label="Zoom out">−</button>
+          <button type="button" className="editor-zoom-value" onClick={() => setZoom("fit")} title="Fit to window">
+            {zoom === "fit" ? "Fit" : `${Math.round(zoom * 100)}%`}
+          </button>
+          <button type="button" onClick={() => changeZoom(1)} aria-label="Zoom in">+</button>
+        </div>
+      </footer>
     </div>
   );
 }

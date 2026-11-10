@@ -12,14 +12,14 @@ export default function VerifyReport() {
         className="verification-card search-card"
         onSubmit={(event) => {
           event.preventDefault();
-          if (id.trim()) navigate(`/results/${id.trim()}`);
+          if (id.trim()) navigate(`/results/${encodeURIComponent(id.trim())}`);
         }}
       >
         <img src={logo} alt="Genesis Geochemical Laboratory" />
         <span>REPORT VERIFICATION</span>
         <h1>Check a laboratory result</h1>
-        <p>Enter the job number shown on your certificate. You can also scan the QR code for instant verification.</p>
-        <label>Job number<input value={id} onChange={(event) => setId(event.target.value)} placeholder="e.g. GEN.LAB-20260621-123" /></label>
+        <p>Enter the job number to confirm a certificate was issued by Genesis. Scan the QR code on the certificate to see its full results.</p>
+        <label>Job number<input value={id} onChange={(event) => setId(event.target.value)} placeholder="e.g. GEN.LAB-404" /></label>
         <button>Verify report</button>
       </form>
     </main>

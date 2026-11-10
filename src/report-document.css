@@ -1,0 +1,132 @@
+/* The Genesis certificate. Every position is in points, measured from the supplied sample PDF. */
+
+.rd-frame { width: 100%; min-width: 0; }
+.rd-scaled { position: relative; margin: 0 auto; }
+.rd-stack { position: absolute; top: 0; left: 0; display: grid; width: 210mm; transform-origin: 0 0; }
+
+.rd-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+  font-family: Calibri, Carlito, "Segoe UI", sans-serif;
+  font-size: 14.05pt;
+  font-weight: 400;
+  line-height: 17.6pt;
+  text-align: left;
+  box-shadow: 0 2px 14px rgb(22 41 58 / 22%);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.rd-sheet img, .rd-sheet svg { max-width: none; }
+
+.rd-background { position: absolute; left: -39.84pt; top: -175.8pt; width: 675pt; height: 1200pt; }
+.rd-logo { position: absolute; left: 57pt; top: 48.96pt; width: 113.28pt; height: 90.12pt; }
+.rd-header-rule { position: absolute; left: 0; top: 0; width: 595.3pt; height: 841.9pt; pointer-events: none; }
+
+.rd-field { position: relative; min-height: 14pt; outline: none; }
+.rd-lab-name, .rd-lab-line { position: absolute; left: 179.62pt; width: 380pt; font-weight: 700; white-space: nowrap; }
+.rd-lab-name { top: 71.24pt; color: #ed7d31; }
+.rd-lab-location { top: 97.76pt; }
+.rd-lab-box { top: 124.16pt; }
+
+.rd-flow { position: absolute; left: 0; width: 100%; }
+
+.rd-table { margin-left: 51.3pt; table-layout: fixed; border-collapse: collapse; background: transparent; }
+.rd-table td, .rd-table th {
+  box-sizing: border-box;
+  height: 17.6pt;
+  padding: 0 4.6pt;
+  border: .48pt solid #bebebe;
+  background: transparent;
+  color: #000;
+  font-weight: 400;
+  line-height: 16pt;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.rd-table .rd-field { top: .67pt; }
+.rd-results .rd-field { top: -.45pt; }
+.rd-method .rd-field { top: -1.4pt; }
+.rd-details { width: 327.3pt; }
+.rd-details tr:first-child td { height: 18.2pt; }
+.rd-results { width: 481.4pt; }
+.rd-results th { font-weight: 700; }
+.rd-results .rd-col-sno { padding-left: 22.59pt; }
+.rd-results td.rd-col-au { padding-left: 8.55pt; }
+.rd-results .rd-col-au .rd-field { top: 1.1pt; font-family: Arial, "Liberation Sans", Helvetica, sans-serif; font-size: 12pt; font-weight: 700; }
+.rd-results .rd-col-cu .rd-field { top: -1.63pt; font-family: Arial, "Liberation Sans", Helvetica, sans-serif; font-size: 11.05pt; font-weight: 700; }
+.rd-table .rd-highlight { display: inline-block; top: .2pt; height: 17.05pt; margin-bottom: -2pt; line-height: 15.2pt; vertical-align: top; background: #c0c0c0; }
+
+.rd-method { width: 481.4pt; }
+.rd-method td, .rd-method th { border-color: #000; }
+.rd-method td.rd-method-title { padding-left: 94.02pt; }
+.rd-col-tolerance { text-align: center !important; }
+.rd-table .rd-col-tolerance .rd-field { top: -1.98pt; font-family: Cambria, Caladea, Georgia, "Times New Roman", serif; letter-spacing: .5pt; }
+
+.rd-disclaimer { box-sizing: border-box; width: 100%; padding: 0 56.64pt; line-height: 18.48pt; }
+.rd-disclaimer .rd-field { top: -2.25pt; }
+
+.rd-signoff { position: relative; height: 143.75pt; }
+.rd-sign-line, .rd-sign-name { position: absolute; left: 56.64pt; white-space: nowrap; }
+.rd-technical-line { top: 5.46pt; }
+.rd-technical-signature-line { top: 32.35pt; }
+.rd-authorizer-line { top: 84.4pt; }
+.rd-authorizer-signature-line { top: 111.3pt; }
+.rd-technical-name { top: 4.98pt; left: 144.6pt; min-width: 70pt; }
+.rd-authorizer-name { top: 82.38pt; left: 127.56pt; min-width: 80pt; }
+.rd-signature { position: absolute; pointer-events: none; }
+.rd-technical-signature { left: 120pt; top: 17.94pt; width: 60.36pt; height: 25.8pt; }
+.rd-authorizer-signature { left: 113.4pt; top: 99.3pt; width: 71.16pt; height: 30.36pt; }
+
+.rd-qr { position: absolute; left: 258pt; top: 68pt; width: 60pt; color: #1f3864; font-size: 6.5pt; line-height: 8pt; text-align: center; }
+.rd-qr svg { display: block; width: 60pt; height: 60pt; margin-bottom: 1.5pt; }
+
+.rd-stamp { position: absolute; left: 347.05pt; top: 52.6pt; box-sizing: border-box; width: 163.1pt; height: 91.15pt; border: 1pt solid #2f528f; background: #fff; }
+.rd-stamp .rd-field { position: absolute; left: 0; right: 0; min-height: 0; text-align: center; white-space: nowrap; }
+.rd-stamp-line1, .rd-stamp-line2 { color: #2f5496; font-family: Elephant, "Abril Fatface", Georgia, serif; }
+.rd-stamp .rd-stamp-line1 { top: 4.22pt; font-size: 12pt; line-height: 14pt; }
+.rd-stamp .rd-stamp-line2 { top: 19.62pt; font-size: 8.05pt; line-height: 10pt; }
+.rd-stamp .rd-stamp-date { left: 38.45pt; right: auto; top: 34.6pt; width: 100pt; color: #f00; font-size: 12pt; font-weight: 700; line-height: 14pt; }
+.rd-stamp .rd-stamp-date-15 { font-size: 11pt; }
+.rd-stamp .rd-stamp-date-16 { font-size: 10.5pt; }
+.rd-stamp .rd-stamp-date-long { font-size: 10pt; }
+.rd-stamp .rd-stamp-address, .rd-stamp .rd-stamp-phone { color: #1f3864; font-size: 9.95pt; line-height: 12pt; }
+.rd-stamp .rd-stamp-address { top: 55.34pt; }
+.rd-stamp .rd-stamp-phone { top: 68.54pt; }
+.rd-star { position: absolute; width: 22pt; height: 28pt; }
+.rd-star-left { left: 16.33pt; top: 28.9pt; }
+.rd-star-right { left: 133.65pt; top: 28.72pt; }
+
+.rd-page-footer { position: absolute; left: 0; right: 0; bottom: 12pt; color: #333; font-size: 9pt; line-height: 11pt; text-align: center; }
+
+/* Editing affordances appear on screen only. */
+.rd-editor .rd-results td { position: relative; }
+.rd-row-add, .rd-row-remove { position: absolute; top: 50%; transform: translateY(-50%); border: 1px solid #2b579a; background: #fff; color: #2b579a; font-family: system-ui, "Segoe UI", sans-serif; font-weight: 700; line-height: 1; cursor: pointer; }
+.rd-row-add { right: calc(100% + 4pt); padding: 3pt 4pt; border-radius: 9pt; font-size: 7.5pt; white-space: nowrap; }
+.rd-row-remove { left: calc(100% + 5pt); width: 14pt; height: 14pt; padding: 0; border-color: #b34b4b; border-radius: 50%; color: #b34b4b; font-size: 10pt; opacity: 0; }
+.rd-row-add:hover, .rd-row-add:focus-visible { background: #2b579a; color: #fff; }
+.rd-row-remove:hover, .rd-row-remove:focus-visible { background: #b34b4b; color: #fff; }
+.rd-editor .rd-results tr:hover .rd-row-remove, .rd-editor .rd-results tr:focus-within .rd-row-remove { opacity: 1; }
+@media (hover: none) { .rd-row-remove { opacity: .7; } }
+.rd-editor .rd-field[contenteditable] { cursor: text; }
+.rd-editor .rd-field[contenteditable]:hover { box-shadow: inset 0 0 0 .75px rgb(43 87 154 / 45%); }
+.rd-editor .rd-field[contenteditable]:focus { z-index: 2; box-shadow: inset 0 0 0 1px #2b579a; background: rgb(255 255 255 / 55%); }
+.rd-editor .rd-field[contenteditable]:empty::before { content: attr(data-placeholder); color: #8a8f96; font-weight: 400; pointer-events: none; }
+
+/* Kept off screen rather than hidden, so it can be measured and turned into a PDF. */
+.rd-print-root { position: fixed; top: 0; left: -10000px; }
+.rd-print-root .rd-sheet { box-shadow: none; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; background: #fff !important; }
+  body:has(.rd-print-root) > *:not(.rd-print-root) { display: none !important; }
+  .rd-print-root { position: static; left: auto; }
+  .rd-print-root .rd-sheet { height: 296.9mm; break-after: page; break-inside: avoid; }
+  .rd-print-root .rd-sheet:last-child { break-after: auto; }
+}

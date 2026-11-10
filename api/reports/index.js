@@ -1,14 +1,20 @@
 import { reportsCollection } from "../_lib/mongodb.js";
 import {
   applyCors,
-  cleanReport,
   handleApiError,
   parseBody,
   publicReport,
   requireAdmin,
   sendJson,
-  validateReport,
 } from "../_lib/http.js";
+import { createReport, lookupIssuedReport, updateReport } from "../_lib/reports.js";
+
+const LIST_FIELDS = { _id: 0, id: 1, reportNumber: 1, clientName: 1, status: 1, updatedAt: 1 };
+
+function sendResult(response, result) {
+  if (result.error) return sendJson(response, result.status, { error: result.error });
+  return sendJson(response, result.status, { report: result.report });
+}
 
 export default async function handler(request, response) {
   if (request.method === "OPTIONS") {
@@ -21,12 +27,9 @@ export default async function handler(request, response) {
     if (!lookup) return sendJson(response, 400, { error: "Report ID or job number is required." });
 
     try {
-      const collection = await reportsCollection();
-      const document = await collection.findOne({
-        $or: [{ id: lookup }, { reportNumber: lookup }],
-      });
-      if (!document) return sendJson(response, 404, { error: "Report not found." });
-      return sendJson(response, 200, { report: publicReport(document) });
+      const report = await lookupIssuedReport(lookup);
+      if (!report) return sendJson(response, 404, { error: "Report not found." });
+      return sendJson(response, 200, { report });
     } catch (error) {
       return handleApiError(response, error);
     }
@@ -38,11 +41,17 @@ export default async function handler(request, response) {
     const collection = await reportsCollection();
 
     if (request.method === "GET") {
-      const reports = await collection.find({})
+      if (request.query.edit) {
+        const document = await collection.findOne({ id: String(request.query.edit) });
+        if (!document) return sendJson(response, 404, { error: "Report not found." });
+        return sendJson(response, 200, { report: publicReport(document) });
+      }
+
+      const reports = await collection.find({}, { projection: LIST_FIELDS })
         .sort({ updatedAt: -1 })
-        .limit(250)
+        .limit(5000)
         .toArray();
-      return sendJson(response, 200, { reports: reports.map(publicReport) });
+      return sendJson(response, 200, { reports });
     }
 
     if (request.method === "POST") {
@@ -58,28 +67,10 @@ export default async function handler(request, response) {
       if (body?._action === "update") {
         const id = String(body.id || "").trim();
         if (!id) return sendJson(response, 400, { error: "Report ID is required." });
-
-        const report = cleanReport({ ...body, id });
-        const validationError = validateReport(report);
-        if (validationError) return sendJson(response, 400, { error: validationError });
-
-        const result = await collection.findOneAndUpdate(
-          { id },
-          { $set: { ...report, updatedAt: new Date().toISOString() } },
-          { returnDocument: "after" },
-        );
-        if (!result) return sendJson(response, 404, { error: "Report not found." });
-        return sendJson(response, 200, { report: publicReport(result) });
+        return sendResult(response, await updateReport(body, id));
       }
 
-      const report = cleanReport(body);
-      const validationError = validateReport(report);
-      if (validationError) return sendJson(response, 400, { error: validationError });
-
-      const now = new Date().toISOString();
-      const document = { ...report, createdAt: now, updatedAt: now };
-      await collection.insertOne(document);
-      return sendJson(response, 201, { report: publicReport(document) });
+      return sendResult(response, await createReport(body));
     }
 
     response.setHeader("Allow", "GET, POST");
