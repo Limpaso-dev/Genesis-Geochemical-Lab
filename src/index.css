@@ -2,8 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #172234; background: #f3f5f7; }
+:root { font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif; color: #172234; background: #f3f5f7; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 button, input, textarea, select { font: inherit; }
+
+/* Public site: shared layout + decorative helpers */
+@layer components {
+  .site-container { width: min(1200px, calc(100% - 2.5rem)); margin-inline: auto; }
+  @media (min-width: 640px) { .site-container { width: min(1200px, calc(100% - 4rem)); } }
+
+  .bg-lab-grid {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 5%) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 5%) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 25%, transparent 80%);
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 25%, transparent 80%);
+  }
+}
 
 .admin-shell { min-height: 100vh; background: #eef2f5; }
 .admin-topbar { height: 68px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #dfe5e9; }
@@ -33,7 +48,7 @@ button, input, textarea, select { font: inherit; }
 .delete-report-button:disabled { opacity: .45; cursor: wait; }
 .mobile-report-nav { display: none; }
 .admin-login-page { min-height: calc(100vh - 68px); display: grid; place-items: center; padding: 30px 16px; background: linear-gradient(145deg, #edf2f4, #faf7ed); }
-.admin-login-card { width: min(430px, 100%); padding: 38px; border: 1px solid #dfe5e9; border-radius: 16px; background: white; box-shadow: 0 18px 55px rgb(23 50 77 / 12%); text-align: center; }
+.admin-login-card { width: min(430px, 100%); padding: 38px; border: 1px solid #dfe5e9; background: white; box-shadow: 0 18px 55px rgb(23 50 77 / 12%); text-align: center; }
 .admin-login-card > img { width: 82px; height: 70px; object-fit: contain; margin: auto; }
 .admin-login-card > span { display: block; margin-top: 18px; color: #c19a42; font-size: 10px; font-weight: 900; letter-spacing: .15em; }
 .admin-login-card h1 { margin: 8px 0; color: #17324d; font-size: 25px; }
@@ -95,17 +110,17 @@ button, input, textarea, select { font: inherit; }
 .public-results h2 { margin: 0 0 8px; color: #17324d; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
 
 .verification-page { min-height: 100vh; display: grid; place-items: center; padding: 30px 16px; background: linear-gradient(145deg, #edf2f4, #f9f7ef); }
-.verification-card { width: min(760px, 100%); background: white; border-radius: 18px; box-shadow: 0 18px 60px rgb(23 50 77 / 12%); overflow: hidden; }
+.verification-card { width: min(760px, 100%); background: white; box-shadow: 0 18px 60px rgb(23 50 77 / 12%); overflow: hidden; }
 .verification-header { display: flex; gap: 12px; align-items: center; padding: 24px 28px; border-bottom: 1px solid #e3e8eb; }
 .verification-header img { width: 48px; height: 48px; object-fit: contain; }
 .verification-header div { display: grid; }
 .verification-header span { color: #17324d; font-weight: 900; font-size: 14px; }
 .verification-header small { color: #778693; margin-top: 3px; }
-.verified-banner { margin: 26px 28px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; background: #eaf7f0; color: #176640; border-radius: 10px; }
+.verified-banner { margin: 26px 28px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; background: #eaf7f0; color: #176640; }
 .verified-banner > span { width: 30px; height: 30px; display: grid; place-items: center; background: #23855c; color: white; border-radius: 50%; font-weight: 900; }
 .verified-banner div { display: grid; }
 .verified-banner small { margin-top: 2px; color: #4d7763; }
-.public-report-meta { margin: 0 28px; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #e0e6e9; border-radius: 10px; overflow: hidden; }
+.public-report-meta { margin: 0 28px; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #e0e6e9; overflow: hidden; }
 .public-report-meta div { display: grid; gap: 4px; padding: 13px 15px; border-bottom: 1px solid #e5eaed; }
 .public-report-meta div:nth-child(odd) { border-right: 1px solid #e5eaed; }
 .public-report-meta span { color: #788692; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }

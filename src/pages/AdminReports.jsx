@@ -502,7 +502,7 @@ export default function AdminReports() {
                 <option value="">New unsaved report</option>
                 {reports.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.reportNumber} — {toPlainText(item.clientName) || "Unnamed client"}
+                    {item.reportNumber} · {toPlainText(item.clientName) || "Unnamed client"}
                   </option>
                 ))}
               </select>

@@ -18,8 +18,8 @@ function IssuedSummary({ report }) {
       </div>
       <section className="public-report-meta">
         <div><span>Job number</span><strong>{report.reportNumber}</strong></div>
-        <div><span>Date received</span><strong>{formatDate(report.dateReceived) || "—"}</strong></div>
-        <div><span>Sample type</span><strong>{report.sampleType || "—"}</strong></div>
+        <div><span>Date received</span><strong>{formatDate(report.dateReceived) || "-"}</strong></div>
+        <div><span>Sample type</span><strong>{report.sampleType || "-"}</strong></div>
         <div><span>Samples</span><strong>{report.sampleCount}</strong></div>
       </section>
       <div className="public-results">
@@ -38,10 +38,10 @@ function FullResult({ report, id }) {
         <div><strong>This report is verified</strong><small>Live database record for {report.reportNumber}.</small></div>
       </div>
       <section className="public-report-meta">
-        <div><span>Client</span><strong>{toPlainText(report.clientName) || "—"}</strong></div>
-        <div><span>Sample type</span><strong>{toPlainText(report.sampleType) || "—"}</strong></div>
+        <div><span>Client</span><strong>{toPlainText(report.clientName) || "-"}</strong></div>
+        <div><span>Sample type</span><strong>{toPlainText(report.sampleType) || "-"}</strong></div>
         <div><span>Job number</span><strong>{report.reportNumber}</strong></div>
-        <div><span>Date received</span><strong>{formatDate(report.dateReceived) || "—"}</strong></div>
+        <div><span>Date received</span><strong>{formatDate(report.dateReceived) || "-"}</strong></div>
       </section>
       <div className="public-results">
         <h2>Analytical results</h2>
@@ -51,16 +51,16 @@ function FullResult({ report, id }) {
             <tbody>
               {report.results.map((row, index) => (
                 <tr key={index}>
-                  <td>{toPlainText(row.sampleId) || "—"}</td>
-                  <td>{toPlainText(row.au) || "—"}</td>
-                  <td>{toPlainText(row.cu) || "—"}</td>
+                  <td>{toPlainText(row.sampleId) || "-"}</td>
+                  <td>{toPlainText(row.au) || "-"}</td>
+                  <td>{toPlainText(row.cu) || "-"}</td>
                   <td>{row.unit}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p><strong>Assay method:</strong> {toPlainText(report.assayMethod) || "—"}</p>
+        <p><strong>Assay method:</strong> {toPlainText(report.assayMethod) || "-"}</p>
         {amendedOn(report) && <p><strong>Last amended:</strong> {amendedOn(report)}</p>}
         <p><Link to={`/results/${encodeURIComponent(id)}/pdf`} className="public-certificate-link">View the full certificate</Link></p>
       </div>

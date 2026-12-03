@@ -50,8 +50,6 @@ export default function Contact() {
           Contact Us
         </h1>
 
-        <div className="w-16 sm:w-20 h-1 bg-[#C9A24A] mx-auto mt-4 rounded-full"></div>
-
         <p className="text-gray-600 mt-4 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
           Reach out to us for inquiries, sample submissions, or more information.
         </p>
@@ -66,7 +64,7 @@ export default function Contact() {
           whileInView={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6 }}
           viewport={{ once: true }}
-          className="bg-white border rounded-2xl p-6 sm:p-8 shadow-sm"
+          className="bg-white border p-6 sm:p-8 shadow-sm"
         >
           <h2 className="text-lg md:text-xl font-bold text-[#1E3A5F] mb-6">
             Contact Information
@@ -107,7 +105,7 @@ export default function Contact() {
           whileInView={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6 }}
           viewport={{ once: true }}
-          className="bg-white border rounded-2xl p-6 sm:p-8 shadow-sm"
+          className="bg-white border p-6 sm:p-8 shadow-sm"
         >
           <h2 className="text-lg md:text-xl font-semibold text-[#1E3A5F] mb-6">
             Send a Message
@@ -167,7 +165,7 @@ export default function Contact() {
           whileInView={{ opacity: 1 }}
           transition={{ duration: 0.6 }}
           viewport={{ once: true }}
-          className="w-full h-[220px] sm:h-[280px] md:h-[350px] lg:h-[400px] bg-gray-200 rounded-2xl flex items-center justify-center text-gray-500 text-sm shadow-sm"
+          className="w-full h-[220px] sm:h-[280px] md:h-[350px] lg:h-[400px] bg-gray-200 flex items-center justify-center text-gray-500 text-sm shadow-sm"
         >
           Map coming soon...
         </motion.div>
