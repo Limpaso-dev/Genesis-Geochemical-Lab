@@ -140,7 +140,7 @@ export default function Footer() {
             <span className="inline-flex flex-wrap items-center gap-2">
               Developed and maintained by
               <a
-                href="https://payiani-technologies.vercel.app/"
+                href="https://payianitechnologies.com"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex items-center gap-1.5 font-medium text-gold-300 transition-colors hover:text-white"

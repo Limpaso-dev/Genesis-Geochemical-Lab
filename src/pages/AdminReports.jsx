@@ -25,7 +25,7 @@ import {
   updateReport,
 } from "../utils/reportApi";
 import { focusField, focusNeighbourField } from "../utils/editorCommands";
-import { downloadCertificatePdf, waitForLayout } from "../utils/reportPdf";
+import { downloadCertificatePdf, loadPdfLibrary, pdfErrorMessage, waitForLayout } from "../utils/reportPdf";
 import logo from "../assets/genesis-logo.jpeg";
 
 const ROW_FIELD = /^results\.(\d+)\.(\w+)$/;
@@ -201,7 +201,7 @@ export default function AdminReports() {
       await downloadCertificatePdf(pdfTitle(saved));
     } catch (pdfError) {
       console.error(pdfError);
-      setError("The PDF could not be created. Use Print and choose Save as PDF instead.");
+      setError(pdfErrorMessage(pdfError));
     } finally {
       setWorking("");
     }
@@ -231,6 +231,11 @@ export default function AdminReports() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, [authenticated]);
+
+  // Ready before a later deployment can rename it; see loadPdfLibrary.
+  useEffect(() => {
+    if (authenticated) loadPdfLibrary().catch(() => {});
   }, [authenticated]);
 
   function activeRowIndex() {

@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import ReportDocument from "../components/ReportDocument";
 import { fetchPublicReport } from "../utils/reportApi";
 import { normalizeReport, pdfTitle } from "../utils/reportStore";
-import { downloadCertificatePdf, waitForLayout } from "../utils/reportPdf";
+import { downloadCertificatePdf, loadPdfLibrary, pdfErrorMessage, waitForLayout } from "../utils/reportPdf";
 import logo from "../assets/genesis-logo.jpeg";
 
 export default function ReportPdf() {
@@ -29,6 +29,11 @@ export default function ReportPdf() {
 
     return () => { cancelled = true; };
   }, [id]);
+
+  // Ready before a later deployment can rename it; see loadPdfLibrary.
+  useEffect(() => {
+    loadPdfLibrary().catch(() => {});
+  }, []);
 
   const loading = state.id !== id || state.status === "loading";
   const report = state.id === id ? state.report : null;
@@ -75,7 +80,7 @@ export default function ReportPdf() {
       await downloadCertificatePdf(pdfTitle(certificate));
     } catch (downloadError) {
       console.error(downloadError);
-      window.alert("The PDF could not be created. Use Print and choose Save as PDF instead.");
+      window.alert(pdfErrorMessage(downloadError));
     } finally {
       setDownloading(false);
     }

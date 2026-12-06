@@ -2,7 +2,9 @@ const A4_WIDTH = 595.28;
 const A4_HEIGHT = 841.89;
 const SCALE = 300 / 96;
 const JPEG_QUALITY = 0.93;
-const LATIN_SUBSET = "U+0000-00FF";
+// Browsers write the Latin range as U+0000-00FF or as U+0-FF.
+const LATIN_RANGE = /U\+0+-0*FF\b/i;
+const CERTIFICATE_FONTS = new Set(["Carlito", "Abril Fatface"]);
 const XHTML = "http://www.w3.org/1999/xhtml";
 
 function fileToDataUrl(blob) {
@@ -27,8 +29,35 @@ async function embedFontFace(rule, base) {
   return rule.cssText.replace(/src:[^;]+;/, `src: url("${data}") format("woff2");`);
 }
 
+let pdfLibrary = null;
+
+// pdf-lib is a separate file, so the public website does not carry it. Each
+// deployment gives that file a new name, so a page that offers a PDF loads it as
+// soon as it opens: left open across a deployment, it can still make the PDF.
+export function loadPdfLibrary() {
+  pdfLibrary ??= import("pdf-lib").catch((error) => {
+    pdfLibrary = null;
+    throw Object.assign(new Error("The PDF library could not be loaded.", { cause: error }), {
+      code: "pdf-library-unavailable",
+    });
+  });
+  return pdfLibrary;
+}
+
+export function pdfErrorMessage(error) {
+  return error?.code === "pdf-library-unavailable"
+    ? "The website was updated after this page was opened. Reload the page, then download the PDF again."
+    : "The PDF could not be created. Use Print and choose Save as PDF instead.";
+}
+
+// Web fonts do not load inside the captured image, so the certificate's own fonts
+// are embedded. Certificates are in Latin script, so other subsets are left out.
+function isCertificateFont(rule) {
+  const family = rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim();
+  return CERTIFICATE_FONTS.has(family) && LATIN_RANGE.test(rule.style.getPropertyValue("unicode-range"));
+}
+
 // The page's own style rules, so the capture lays out exactly like the screen.
-// Certificates are in Latin script, so other font subsets are left out.
 async function collectStyles() {
   const styles = [];
 
@@ -44,7 +73,7 @@ async function collectStyles() {
     for (const rule of rules) {
       if (rule instanceof CSSStyleRule) {
         styles.push(rule.cssText);
-      } else if (rule instanceof CSSFontFaceRule && rule.cssText.includes(LATIN_SUBSET)) {
+      } else if (rule instanceof CSSFontFaceRule && isCertificateFont(rule)) {
         styles.push(await embedFontFace(rule, base));
       }
     }
@@ -85,9 +114,8 @@ async function renderSheet(sheet, styles, imageCache) {
   return canvas.toDataURL("image/jpeg", JPEG_QUALITY);
 }
 
-// Loaded on demand so the public website does not carry the PDF library.
 export async function downloadCertificatePdf(fileName) {
-  const { PDFDocument } = await import("pdf-lib");
+  const { PDFDocument } = await loadPdfLibrary();
   await document.fonts.ready;
 
   const sheets = [...document.querySelectorAll(".rd-print-root .rd-sheet")];
