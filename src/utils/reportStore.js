@@ -13,6 +13,7 @@ export const DEFAULT_TEXT = {
   labName: "GENESIS GEOCHEMICAL LABORATORY",
   labLocation: "LOCATION: KEHANCHA, KEHANCHA-MIGORI ROAD",
   labBox: "P.O BOX 110-40413, KEHANCHA",
+  labWebsite: "www.genesisgeochemical.com",
   clientLabel: "Client Name",
   jobLabel: "Job Number",
   samplesLabel: "No. of Samples",

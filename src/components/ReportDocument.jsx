@@ -76,6 +76,7 @@ function Sheet({ report, page, pageIndex, pageCount, gaps, editor }) {
           {label("labName", { className: "rd-lab-name" })}
           {label("labLocation", { className: "rd-lab-line rd-lab-location" })}
           {label("labBox", { className: "rd-lab-line rd-lab-box" })}
+          {label("labWebsite", { className: "rd-lab-line rd-lab-website" })}
           <svg className="rd-header-rule" viewBox="0 0 595.3 841.9" aria-hidden="true">
             <polygon points="56.7,157.2 570.1,157.85 570.1,158.85 56.7,158.2" fill="#000" />
           </svg>

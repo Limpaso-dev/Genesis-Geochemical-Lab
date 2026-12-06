@@ -29,9 +29,11 @@
 
 .rd-field { position: relative; min-height: 14pt; outline: none; }
 .rd-lab-name, .rd-lab-line { position: absolute; left: 179.62pt; width: 380pt; font-weight: 700; white-space: nowrap; }
-.rd-lab-name { top: 71.24pt; color: #ed7d31; }
-.rd-lab-location { top: 97.76pt; }
-.rd-lab-box { top: 124.16pt; }
+/* Four lines, spaced as in the sample, spanning the height of the logo. */
+.rd-lab-name { top: 45.45pt; color: #ed7d31; }
+.rd-lab-location { top: 71.97pt; }
+.rd-lab-box { top: 98.37pt; }
+.rd-lab-website { top: 124.77pt; }
 
 .rd-flow { position: absolute; left: 0; width: 100%; }
 
